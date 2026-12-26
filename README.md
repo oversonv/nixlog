@@ -23,7 +23,7 @@ pip install ./nixlog
 ## Usage
 
 ```python
-from nixlog import nix
+import nixlog as nix
 
 nix.err("cannot open config file", "/etc/app.toml: Permission denied",
         hint="run with --config PATH or fix the file mode")
@@ -31,9 +31,9 @@ nix.err("cannot open config file", "/etc/app.toml: Permission denied",
 nix.warn("channel 'legacy' is deprecated", hint="use 'spkg' instead")
 ```
 
-`import nixlog as nix` works just as well — `nix.err`, `nix.warn` and `nix.config`
-are the same objects as `nix_error`, `nix_warning` and `nix_config`, exported both
-from the package root and from the `nixlog.nix` facade. Use whichever spelling fits.
+`nix.err`, `nix.warn` and `nix.config` are the same objects as `nix_error`,
+`nix_warning` and `nix_config`, so `import nixlog` and call whichever spelling
+reads better. The package is the only import name: there is no top-level `nix`.
 
 On a terminal this renders as:
 
@@ -60,7 +60,7 @@ hint: run with --config PATH or fix the file mode
 Decorator on a plain class; unknown option names raise `ValueError`.
 
 ```python
-from nixlog import nix
+import nixlog as nix
 
 @nix.config
 class Style:
@@ -95,6 +95,11 @@ Per-call overrides: `hint=` and `wrap=`.
 - Tabs are expanded to 4 spaces before measuring, so wrapping stays aligned.
 - Message, causes and hints are converted with `str()`.
 
+## Roadmap
+
+Known renderer bugs and the API gaps behind them are tracked in
+[docs/API-PLAN.md](docs/API-PLAN.md).
+
 ## Development
 
 ```sh
@@ -102,7 +107,7 @@ pip install -e . pytest
 pytest
 ```
 
-Layout: `src/nixlog/_core.py` (renderer), `src/nixlog/nix.py` (short facade),
+Layout: `src/nixlog/_core.py` (renderer) re-exported by `src/nixlog/__init__.py`,
 `tests/` (pytest), PEP 621 `pyproject.toml`, MIT licensed.
 
 ## License
