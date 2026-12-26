@@ -6,7 +6,6 @@ import pytest
 
 import nixlog
 from nixlog import _core, nix_config, nix_error, nix_warning
-from nixlog import nix
 
 
 class TTY(io.StringIO):
@@ -32,6 +31,10 @@ def render_to(func, *args, **kwargs):
     with stderr_to(buf):
         func(*args, **kwargs)
     return buf.getvalue()
+
+
+def visible(out):
+    return _core._ANSI_RE.sub("", out)
 
 
 @pytest.fixture(autouse=True)
@@ -90,16 +93,15 @@ def test_non_string_arguments_are_rendered(capsys):
 def test_tty_head_and_cause(color_env):
     out = render_to(nix_error, "cannot open file", "permission denied",
                     hint="chmod +r the file")
-    visible = _core._ANSI_RE.sub("", out)
-    assert "× Error – cannot open file" in visible
-    assert "    Cause – permission denied" in visible
-    assert "hint – chmod +r the file" in visible
+    text = visible(out)
+    assert "× Error – cannot open file" in text
+    assert "    Cause – permission denied" in text
+    assert "hint – chmod +r the file" in text
     assert "\x1b[" in out
 
 
 def test_tty_warning_icon(color_env):
-    out = render_to(nix_warning, "careful")
-    assert "! Warning – careful" in _core._ANSI_RE.sub("", out)
+    assert "! Warning – careful" in visible(render_to(nix_warning, "careful"))
 
 
 def test_tty_respects_no_color(color_env, monkeypatch):
@@ -169,68 +171,77 @@ def test_config_rejects_before_mutating(capsys):
     assert capsys.readouterr().err == "Error: boom\n"
 
 
+def test_config_merges_and_does_not_reset():
+    @nix_config
+    class Cfg:
+        wrap = False
+
+    @nix_config
+    class Empty:
+        pass
+
+    # documented today only by this test: a later config never restores defaults
+    assert _core._settings["wrap"] is False
+
+
 def test_public_api():
     assert _core.__all__ == ["nix_config", "nix_error", "nix_warning"]
     assert nixlog.__all__ == [
-        "config", "err", "warn",
-        "nix_config", "nix_error", "nix_warning",
+        "config", "err", "nix_config", "nix_error", "nix_warning", "warn",
     ]
-    assert nix.__all__ == ["config", "err", "warn"]
+    assert not hasattr(nixlog, "nix")
 
 
-def test_aliases_are_the_same_objects():
-    assert (nixlog.err, nixlog.warn, nixlog.config) == (
-        nixlog.nix_error, nixlog.nix_warning, nixlog.nix_config,
-    )
-    assert nix.err is nixlog.nix_error
-    assert nix.warn is nixlog.nix_warning
-    assert nix.config is nixlog.nix_config
+def test_short_aliases_are_the_same_objects():
+    assert nixlog.err is nixlog.nix_error
+    assert nixlog.warn is nixlog.nix_warning
+    assert nixlog.config is nixlog.nix_config
 
 
-def test_nix_err_renders(color_env):
-    out = render_to(nix.err, "cannot open file", "permission denied",
+def test_alias_err_renders(color_env):
+    out = render_to(nixlog.err, "cannot open file", "permission denied",
                     hint="chmod +r the file")
-    visible = _core._ANSI_RE.sub("", out)
-    assert "× Error – cannot open file" in visible
-    assert "    Cause – permission denied" in visible
-    assert "hint – chmod +r the file" in visible
+    text = visible(out)
+    assert "× Error – cannot open file" in text
+    assert "    Cause – permission denied" in text
+    assert "hint – chmod +r the file" in text
 
 
-def test_nix_warn_renders(color_env):
-    out = render_to(nix.warn, "careful")
-    assert "! Warning – careful" in _core._ANSI_RE.sub("", out)
+def test_alias_warn_renders(color_env):
+    assert "! Warning – careful" in visible(render_to(nixlog.warn, "careful"))
 
 
-def test_nix_warn_rejects_positional_causes():
+def test_alias_warn_rejects_positional_causes():
     with pytest.raises(TypeError):
-        nix.warn("careful", "not a cause")
+        nixlog.warn("careful", "not a cause")
 
 
-def test_nix_config_applies_to_both_spellings(capsys):
-    @nix.config
+def test_alias_config_applies_to_both_spellings(capsys):
+    @nixlog.config
     class Cfg:
         error_title = "Fatal"
         warning_title = "Heads up"
 
-    nix.err("boom")
-    nixlog.nix_warning("careful")
+    nixlog.err("boom")
+    nix_warning("careful")
     nixlog.warn("again")
     assert capsys.readouterr().err == (
         "Fatal: boom\nHeads up: careful\nHeads up: again\n"
     )
 
 
-def test_nix_config_icon_applies_to_both_spellings(color_env):
+def test_alias_config_icon_is_tty_only(color_env):
     # icons only reach the output on a tty; the plain fallback prints labels
-    @nix.config
+    @nixlog.config
     class Cfg:
         warning_icon = "~"
 
-    assert "~ Warning – careful" in _core._ANSI_RE.sub("", render_to(nix.warn, "careful"))
+    assert "~ Warning – careful" in visible(render_to(nixlog.warn, "careful"))
 
 
 def test_import_nixlog_as_nix(capsys):
     import nixlog as nix
+
     nix.err("boom", "detail")
     nix.warn("careful")
     assert capsys.readouterr().err == "Error: boom\nMore: detail\nWarning: careful\n"
