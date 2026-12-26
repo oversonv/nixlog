@@ -4,7 +4,9 @@ import sys
 
 import pytest
 
+import nixlog
 from nixlog import _core, nix_config, nix_error, nix_warning
+from nixlog import nix
 
 
 class TTY(io.StringIO):
@@ -169,3 +171,66 @@ def test_config_rejects_before_mutating(capsys):
 
 def test_public_api():
     assert _core.__all__ == ["nix_config", "nix_error", "nix_warning"]
+    assert nixlog.__all__ == [
+        "config", "err", "warn",
+        "nix_config", "nix_error", "nix_warning",
+    ]
+    assert nix.__all__ == ["config", "err", "warn"]
+
+
+def test_aliases_are_the_same_objects():
+    assert (nixlog.err, nixlog.warn, nixlog.config) == (
+        nixlog.nix_error, nixlog.nix_warning, nixlog.nix_config,
+    )
+    assert nix.err is nixlog.nix_error
+    assert nix.warn is nixlog.nix_warning
+    assert nix.config is nixlog.nix_config
+
+
+def test_nix_err_renders(color_env):
+    out = render_to(nix.err, "cannot open file", "permission denied",
+                    hint="chmod +r the file")
+    visible = _core._ANSI_RE.sub("", out)
+    assert "× Error – cannot open file" in visible
+    assert "    Cause – permission denied" in visible
+    assert "hint – chmod +r the file" in visible
+
+
+def test_nix_warn_renders(color_env):
+    out = render_to(nix.warn, "careful")
+    assert "! Warning – careful" in _core._ANSI_RE.sub("", out)
+
+
+def test_nix_warn_rejects_positional_causes():
+    with pytest.raises(TypeError):
+        nix.warn("careful", "not a cause")
+
+
+def test_nix_config_applies_to_both_spellings(capsys):
+    @nix.config
+    class Cfg:
+        error_title = "Fatal"
+        warning_title = "Heads up"
+
+    nix.err("boom")
+    nixlog.nix_warning("careful")
+    nixlog.warn("again")
+    assert capsys.readouterr().err == (
+        "Fatal: boom\nHeads up: careful\nHeads up: again\n"
+    )
+
+
+def test_nix_config_icon_applies_to_both_spellings(color_env):
+    # icons only reach the output on a tty; the plain fallback prints labels
+    @nix.config
+    class Cfg:
+        warning_icon = "~"
+
+    assert "~ Warning – careful" in _core._ANSI_RE.sub("", render_to(nix.warn, "careful"))
+
+
+def test_import_nixlog_as_nix(capsys):
+    import nixlog as nix
+    nix.err("boom", "detail")
+    nix.warn("careful")
+    assert capsys.readouterr().err == "Error: boom\nMore: detail\nWarning: careful\n"

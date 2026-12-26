@@ -23,13 +23,17 @@ pip install ./nixlog
 ## Usage
 
 ```python
-from nixlog import nix_error, nix_warning
+from nixlog import nix
 
-nix_error("cannot open config file", "/etc/app.toml: Permission denied",
-          hint="run with --config PATH or fix the file mode")
+nix.err("cannot open config file", "/etc/app.toml: Permission denied",
+        hint="run with --config PATH or fix the file mode")
 
-nix_warning("channel 'legacy' is deprecated", hint="use 'spkg' instead")
+nix.warn("channel 'legacy' is deprecated", hint="use 'spkg' instead")
 ```
+
+`import nixlog as nix` works just as well — `nix.err`, `nix.warn` and `nix.config`
+are the same objects as `nix_error`, `nix_warning` and `nix_config`, exported both
+from the package root and from the `nixlog.nix` facade. Use whichever spelling fits.
 
 On a terminal this renders as:
 
@@ -56,9 +60,9 @@ hint: run with --config PATH or fix the file mode
 Decorator on a plain class; unknown option names raise `ValueError`.
 
 ```python
-from nixlog import nix_config
+from nixlog import nix
 
-@nix_config
+@nix.config
 class Style:
     error_title = "Fatal"
     error_icon = "✖"
@@ -85,6 +89,7 @@ Per-call overrides: `hint=` and `wrap=`.
 ## Behaviour notes
 
 - Everything goes to `sys.stderr`.
+- Icons are terminal-only: the plain fallback prints `Error:` / `Warning:` labels.
 - Colour is skipped when `NO_COLOR` is set or `TERM=dumb`.
 - Line width comes from the stream; falls back to 80 columns when it is not a tty.
 - Tabs are expanded to 4 spaces before measuring, so wrapping stays aligned.
@@ -97,8 +102,8 @@ pip install -e . pytest
 pytest
 ```
 
-Layout: `src/nixlog/` (package), `tests/` (pytest), PEP 621 `pyproject.toml`,
-MIT licensed.
+Layout: `src/nixlog/_core.py` (renderer), `src/nixlog/nix.py` (short facade),
+`tests/` (pytest), PEP 621 `pyproject.toml`, MIT licensed.
 
 ## License
 
