@@ -1,2 +1,105 @@
 # nixlog
+
 A small module for beautiful error output in Python!
+
+`nixlog` prints CLI errors, causes and hints the way modern tools do: an accented
+head line, indented continuation lines, and a detached `hint` — with zero
+dependencies. Colour, icons, wording and width are all configurable, and output
+degrades to plain text when stderr is not a terminal.
+
+## Install
+
+```sh
+pip install git+https://github.com/oversonv/nixlog.git
+```
+
+Or from a checkout:
+
+```sh
+git clone https://github.com/oversonv/nixlog.git
+pip install ./nixlog
+```
+
+## Usage
+
+```python
+from nixlog import nix_error, nix_warning
+
+nix_error("cannot open config file", "/etc/app.toml: Permission denied",
+          hint="run with --config PATH or fix the file mode")
+
+nix_warning("channel 'legacy' is deprecated", hint="use 'spkg' instead")
+```
+
+On a terminal this renders as:
+
+```
+× Error – cannot open config file
+    Cause – /etc/app.toml: Permission denied
+
+hint – run with --config PATH or fix the file mode
+! Warning – channel 'legacy' is deprecated
+
+hint – use 'spkg' instead
+```
+
+When stderr is redirected or piped, the same call writes plain text instead:
+
+```
+Error: cannot open config file
+More: /etc/app.toml: Permission denied
+hint: run with --config PATH or fix the file mode
+```
+
+### Configuration
+
+Decorator on a plain class; unknown option names raise `ValueError`.
+
+```python
+from nixlog import nix_config
+
+@nix_config
+class Style:
+    error_title = "Fatal"
+    error_icon = "✖"
+    warning_title = "Heads up"
+    separator = " → "
+    wrap = False          # keep messages on one line
+    text_color = "\033[37m"
+    hint_color = "\033[33m\033[1m"
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `error_title` / `warning_title` | `Error` / `Warning` | Head label |
+| `error_icon` / `warning_icon` | `×` / `!` | Head glyph |
+| `separator` | ` – ` | Between label and text |
+| `error_color` / `warning_color` | blue / cyan-bold | Accent for label |
+| `line_color` | light grey | Colour of icons and indentation |
+| `text_color` | light grey | Colour of message body |
+| `hint_color` | cyan-bold | Colour of the `hint` label |
+| `wrap` | `True` | Soft-wrap to terminal width |
+
+Per-call overrides: `hint=` and `wrap=`.
+
+## Behaviour notes
+
+- Everything goes to `sys.stderr`.
+- Colour is skipped when `NO_COLOR` is set or `TERM=dumb`.
+- Line width comes from the stream; falls back to 80 columns when it is not a tty.
+- Tabs are expanded to 4 spaces before measuring, so wrapping stays aligned.
+- Message, causes and hints are converted with `str()`.
+
+## Development
+
+```sh
+pip install -e . pytest
+pytest
+```
+
+Layout: `src/nixlog/` (package), `tests/` (pytest), PEP 621 `pyproject.toml`,
+MIT licensed.
+
+## License
+
+[MIT](LICENSE)
