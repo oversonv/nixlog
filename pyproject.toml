@@ -40,7 +40,6 @@ testpaths = ["tests"]
 nixlog = ["py.typed"]
 
 [tool.mypy]
-python_version = "3.9"
 warn_unused_ignores = true
 check_untyped_defs = true
 

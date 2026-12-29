@@ -48,6 +48,10 @@ def isolated_settings():
 @pytest.fixture
 def color_env(monkeypatch):
     monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("COLORTERM", raising=False)
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.delenv("CLICOLOR_FORCE", raising=False)
+    monkeypatch.delenv("CLICOLOR", raising=False)
     monkeypatch.setenv("TERM", "xterm-256color")
 
 
@@ -392,6 +396,8 @@ def test_color_support_respects_environment(monkeypatch):
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.delenv("FORCE_COLOR", raising=False)
     monkeypatch.delenv("CLICOLOR_FORCE", raising=False)
+    monkeypatch.delenv("COLORTERM", raising=False)
+    monkeypatch.delenv("CLICOLOR", raising=False)
     monkeypatch.setenv("TERM", "xterm-256color")
     assert _core._color_support(TTY()) == "256"
     monkeypatch.setenv("COLORTERM", "truecolor")
@@ -614,6 +620,10 @@ def test_windows_color_probe_uses_supplied_stream_handle(monkeypatch):
     monkeypatch.setattr(_core.os, "name", "nt")
     monkeypatch.setenv("TERM", "xterm")
     monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("COLORTERM", raising=False)
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.delenv("CLICOLOR_FORCE", raising=False)
+    monkeypatch.delenv("CLICOLOR", raising=False)
 
     class Stream(TTY):
         def fileno(self):
@@ -630,6 +640,11 @@ def test_removed_icon_option_is_rejected():
 
 def test_sky_blue_hint_downgrades_to_bright_cyan(monkeypatch):
     monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("COLORTERM", raising=False)
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.delenv("CLICOLOR_FORCE", raising=False)
+    monkeypatch.delenv("CLICOLOR", raising=False)
+    monkeypatch.setattr(_core.os, "name", "posix")
     monkeypatch.setenv("TERM", "xterm")
     output = render_to(nix_error, "bad", hint="try again")
     assert "\033[96m" in output

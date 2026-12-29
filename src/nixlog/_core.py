@@ -10,7 +10,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import ContextDecorator
 from types import MappingProxyType, TracebackType
-from typing import Any
+from typing import Any, Literal
 
 __all__ = [
     "excepthook",
@@ -112,7 +112,7 @@ class _Style(ContextDecorator):
         self._tokens.append(_context_settings.set(MappingProxyType(merged)))
         return self
 
-    def __exit__(self, *exc: object) -> bool:
+    def __exit__(self, *exc: object) -> Literal[False]:
         _context_settings.reset(self._tokens.pop())
         return False
 
@@ -350,7 +350,7 @@ def _format(
 
     chosen_width = width if width is not None else _term_width(stream)
     should_wrap = settings["wrap"] if wrap is None else wrap
-    lines: list[str] = []
+    lines = []
     has_message = bool(_ANSI_RE.sub("", message).strip())
     head_separator = separator if has_message else ""
     head_prefix = f"{title}{head_separator}"

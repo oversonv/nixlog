@@ -6,7 +6,8 @@ import nixlog
 
 def python_examples():
     readme = Path(__file__).parents[1] / "README.md"
-    return re.findall(r"```python\n(.*?)\n```", readme.read_text(), re.DOTALL)
+    text = readme.read_text(encoding="utf-8")
+    return re.findall(r"```python\n(.*?)\n```", text, re.DOTALL)
 
 
 def test_readme_usage_example_runs_and_matches_plain_output(capsys):
@@ -49,7 +50,7 @@ def test_readme_terminal_output_matches_renderers():
             return True
 
     nixlog.reset()
-    readme = (Path(__file__).parents[1] / "README.md").read_text()
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
     match = re.search(
         r"Terminal output looks like this:\n\n```\n(.*?)\n```", readme, re.DOTALL
     )
