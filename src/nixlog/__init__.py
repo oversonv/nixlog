@@ -1,28 +1,47 @@
-"""nixlog – a small module for beautiful error output in Python.
+"""Small, dependency-free error output for Python programs.
 
-Short form, if you like it that way::
+Example::
 
-    import nixlog as nix
+    import nixlog
 
-    nix.err("cannot open file", "permission denied", hint="chmod +r")
-    nix.warn("deprecated flag")
-
-``err``, ``warn`` and ``config`` are the same objects as ``nix_error``,
-``nix_warning`` and ``nix_config``.
+    nixlog.err("cannot open file", "permission denied", hint="check access")
+    nixlog.warn("deprecated flag")
 """
 
-from ._core import nix_config, nix_error, nix_warning, reset
-from ._core import nix_config as config
-from ._core import nix_error as err
-from ._core import nix_warning as warn
+from ._core import (
+    excepthook,
+    nix_config,
+    nix_error,
+    nix_warning,
+    options,
+    render_error,
+    render_exception,
+    render_warning,
+    reset,
+    style,
+)
+
+config = nix_config
+err = nix_error
+warn = nix_warning
+render_err = render_error
+render_warn = render_warning
 
 __all__ = [
     "config",
     "err",
+    "excepthook",
     "nix_config",
     "nix_error",
     "nix_warning",
+    "options",
+    "render_err",
+    "render_error",
+    "render_exception",
+    "render_warn",
+    "render_warning",
     "reset",
+    "style",
     "warn",
 ]
-__version__ = "0.2.0"
+__version__ = "0.3.0"
