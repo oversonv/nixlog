@@ -11,7 +11,7 @@ Short form, if you like it that way::
 ``nix_warning`` and ``nix_config``.
 """
 
-from ._core import nix_config, nix_error, nix_warning
+from ._core import nix_config, nix_error, nix_warning, reset
 from ._core import nix_config as config
 from ._core import nix_error as err
 from ._core import nix_warning as warn
@@ -22,6 +22,7 @@ __all__ = [
     "nix_config",
     "nix_error",
     "nix_warning",
+    "reset",
     "warn",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

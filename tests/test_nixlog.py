@@ -95,7 +95,7 @@ def test_tty_head_and_cause(color_env):
                     hint="chmod +r the file")
     text = visible(out)
     assert "× Error – cannot open file" in text
-    assert "    Cause – permission denied" in text
+    assert "    More – permission denied" in text
     assert "hint – chmod +r the file" in text
     assert "\x1b[" in out
 
@@ -185,9 +185,9 @@ def test_config_merges_and_does_not_reset():
 
 
 def test_public_api():
-    assert _core.__all__ == ["nix_config", "nix_error", "nix_warning"]
+    assert _core.__all__ == ["nix_config", "nix_error", "nix_warning", "reset"]
     assert nixlog.__all__ == [
-        "config", "err", "nix_config", "nix_error", "nix_warning", "warn",
+        "config", "err", "nix_config", "nix_error", "nix_warning", "reset", "warn",
     ]
     assert not hasattr(nixlog, "nix")
 
@@ -203,7 +203,7 @@ def test_alias_err_renders(color_env):
                     hint="chmod +r the file")
     text = visible(out)
     assert "× Error – cannot open file" in text
-    assert "    Cause – permission denied" in text
+    assert "    More – permission denied" in text
     assert "hint – chmod +r the file" in text
 
 
@@ -245,3 +245,45 @@ def test_import_nixlog_as_nix(capsys):
     nix.err("boom", "detail")
     nix.warn("careful")
     assert capsys.readouterr().err == "Error: boom\nMore: detail\nWarning: careful\n"
+
+
+def test_custom_separator_is_used_for_cause_and_hint_width(color_env, monkeypatch):
+    @nix_config
+    class Cfg:
+        separator = " => "
+
+    monkeypatch.setattr(_core, "_term_width", lambda stream: 32)
+    out = render_to(nix_error, "head", "a cause with several words",
+                    hint="a hint with several words")
+    text = visible(out)
+    assert "    More => a cause" in text
+    assert "hint => a hint" in text
+    for line in out.splitlines():
+        assert _core._visible_len(line) <= 32
+
+
+def test_wrap_does_not_break_long_words(color_env, monkeypatch):
+    monkeypatch.setattr(_core, "_term_width", lambda stream: 20)
+    token = "https://example.test/" + "path" * 20
+    out = visible(render_to(nix_error, token))
+    assert token in out
+    assert not any(line.startswith(" " * len("× Error – ")) for line in out.splitlines())
+
+
+def test_reset_restores_defaults(capsys):
+    @nix_config
+    class Cfg:
+        error_title = "Failure"
+        separator = " => "
+        wrap = False
+
+    nixlog.reset()
+    nix_error("boom")
+    assert capsys.readouterr().err == "Error: boom\n"
+    assert _core._settings == _core._defaults
+
+
+def test_reset_is_public():
+    assert nixlog.reset is _core.reset
+    assert "reset" in nixlog.__all__
+    assert "reset" in _core.__all__

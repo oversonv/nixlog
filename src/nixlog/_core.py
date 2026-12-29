@@ -3,7 +3,7 @@ import re
 import sys
 import textwrap
 
-__all__ = ["nix_config", "nix_error", "nix_warning"]
+__all__ = ["nix_config", "nix_error", "nix_warning", "reset"]
 
 _reset = "\033[0m"
 
@@ -34,6 +34,11 @@ def nix_config(cls):
         raise ValueError(f"Unknown config options: {', '.join(sorted(unknown))}")
     _settings = {**_settings, **options}
     return cls
+
+
+def reset():
+    global _settings
+    _settings = _defaults.copy()
 
 
 def _should_colorize():
@@ -72,7 +77,7 @@ def _emit(out, prefix, text, width, style_first, style_cont, wrap):
             textwrap.wrap(
                 logical,
                 avail,
-                break_long_words=True,
+                break_long_words=False,
                 break_on_hyphens=False,
             )
             or [""]
@@ -127,19 +132,19 @@ def _render(kind, message, causes, stream, hint=None, wrap=None):
         wrap,
     )
 
-    cause_prefix = "    Cause – "
+    cause_prefix = f"    More{separator}"
     cause_indent = " " * len(cause_prefix)
     for item in causes:
         _emit(
             out, cause_prefix, item, width,
-            lambda b: f"{line}    {accent}Cause{reset}{text}{separator}{b}{reset}",
+            lambda b: f"{line}    {accent}More{reset}{text}{separator}{b}{reset}",
             lambda b: f"{text}{cause_indent}{b}{reset}",
             wrap,
         )
 
     if hint:
         out.append("")
-        hint_prefix = "hint – "
+        hint_prefix = f"hint{separator}"
         hint_indent = " " * len(hint_prefix)
         _emit(
             out, hint_prefix, hint, width,

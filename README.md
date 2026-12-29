@@ -39,7 +39,7 @@ On a terminal this renders as:
 
 ```
 × Error – cannot open config file
-    Cause – /etc/app.toml: Permission denied
+    More – /etc/app.toml: Permission denied
 
 hint – run with --config PATH or fix the file mode
 ! Warning – channel 'legacy' is deprecated
@@ -84,7 +84,8 @@ class Style:
 | `hint_color` | cyan-bold | Colour of the `hint` label |
 | `wrap` | `True` | Soft-wrap to terminal width |
 
-Per-call overrides: `hint=` and `wrap=`.
+Per-call overrides: `hint=` and `wrap=`. Call `nix.reset()` to restore every
+option to its default.
 
 ## Behaviour notes
 
